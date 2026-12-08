@@ -29,23 +29,29 @@ export async function POST(request: Request) {
   const validRoles = Object.values(SchoolRole) as string[];
   if (
     typeof schoolId !== 'string' ||
-    typeof role !== 'string' ||
-    !validRoles.includes(role)
+    (role !== undefined && (typeof role !== 'string' || !validRoles.includes(role)))
   ) {
     return Response.json({ error: 'Invalid schoolId or role.' }, { status: 400 });
   }
 
-  const membership = await prisma.schoolMember.findFirst({
+  const memberships = await prisma.schoolMember.findMany({
     where: {
       userId: user.id,
       schoolId,
-      role: role as SchoolRole,
+      ...(typeof role === 'string' ? { role: role as SchoolRole } : {}),
       isActive: true,
     },
-    select: { role: true },
+    select: { role: true, school: { select: { status: true } } },
   });
-  if (!membership) {
+  if (memberships.length === 0) {
     return Response.json({ error: 'Active school membership not found.' }, { status: 403 });
+  }
+  if (memberships.length > 1) {
+    return Response.json({ error: 'Choose a role for this school.' }, { status: 400 });
+  }
+  const membership = memberships[0];
+  if (membership.school.status === 'SUSPENDED') {
+    return Response.json({ error: 'This school is suspended.' }, { status: 403 });
   }
 
   await setSessionCookie({

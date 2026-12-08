@@ -1,6 +1,9 @@
 import { cookies } from 'next/headers';
 import { SignJWT, jwtVerify } from 'jose';
 import { SchoolRole } from '@/generated/prisma/client';
+import { hashPassword, verifyPassword } from '@/lib/password';
+
+export { hashPassword, verifyPassword };
 
 const sessionCookieName = 'dancehub_session';
 const sessionDurationSeconds = 60 * 60 * 24 * 7;
@@ -20,7 +23,7 @@ function getSigningKey(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-export async function signSession(session: SessionPayload): Promise<string> {
+export async function signSessionToken(session: SessionPayload): Promise<string> {
   return new SignJWT({
     isSuperAdmin: session.isSuperAdmin,
     ...(session.activeSchoolId ? { activeSchoolId: session.activeSchoolId } : {}),
@@ -33,14 +36,9 @@ export async function signSession(session: SessionPayload): Promise<string> {
     .sign(getSigningKey());
 }
 
-export async function getSession(): Promise<SessionPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(sessionCookieName)?.value;
-  if (!token) return null;
-
-  const key = getSigningKey();
+export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] });
+    const { payload } = await jwtVerify(token, getSigningKey(), { algorithms: ['HS256'] });
     const roles = Object.values(SchoolRole) as string[];
     if (
       typeof payload.sub !== 'string' ||
@@ -66,8 +64,16 @@ export async function getSession(): Promise<SessionPayload | null> {
   }
 }
 
+export async function getSessionFromCookies(): Promise<SessionPayload | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(sessionCookieName)?.value;
+  return token ? verifySessionToken(token) : null;
+}
+
+export const getSession = getSessionFromCookies;
+
 export async function setSessionCookie(session: SessionPayload): Promise<void> {
-  const token = await signSession(session);
+  const token = await signSessionToken(session);
   const cookieStore = await cookies();
   cookieStore.set(sessionCookieName, token, {
     httpOnly: true,
@@ -76,4 +82,9 @@ export async function setSessionCookie(session: SessionPayload): Promise<void> {
     path: '/',
     maxAge: sessionDurationSeconds,
   });
+}
+
+export async function clearSessionCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(sessionCookieName);
 }

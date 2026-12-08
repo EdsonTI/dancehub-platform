@@ -46,9 +46,12 @@ export async function requireTenantRole(allowedRoles: SchoolRole[]) {
       role: user.activeRole,
       isActive: true,
     },
-    select: { role: true },
+    select: { role: true, school: { select: { status: true } } },
   });
   if (!membership) throw new AuthError('No active membership for this school.', 403);
+  if (membership.school.status === 'SUSPENDED') {
+    throw new AuthError('This school is suspended.', 403);
+  }
 
   return { user, schoolId: user.activeSchoolId, role: membership.role };
 }

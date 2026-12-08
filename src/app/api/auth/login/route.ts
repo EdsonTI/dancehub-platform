@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   await setSessionCookie({ userId: user.id, isSuperAdmin: user.isSuperAdmin });
   return Response.json({
     user: { id: user.id, email: user.email, isSuperAdmin: user.isSuperAdmin },
-    schoolMemberships: user.schoolMembers.map(({ role, school }) => ({
+    memberships: user.schoolMembers.map(({ role, school }) => ({
       schoolId: school.id,
       schoolName: school.name,
       schoolSlug: school.slug,
