@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Tooling and editor assets outside the DanceHub codebase:
+    ".agents/**",
+    ".claude/**",
+    ".cursor/**",
+    ".devin/**",
+    ".windsurf/**",
   ]),
 ]);
 

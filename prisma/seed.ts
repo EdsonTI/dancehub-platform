@@ -1,23 +1,19 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { PrismaClient, SchoolRole } from '../src/generated/prisma/client';
-import { createPasswordHash } from '../src/lib/password';
+import { hashPassword } from '../src/lib/password';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 async function main() {
-  const existingSuperAdmin = await prisma.user.findUnique({
-    where: { email: 'admin@dancehub.com' },
-    select: { passwordHash: true },
-  });
-  const passwordHash = existingSuperAdmin?.passwordHash ?? await createPasswordHash('Admin1234!');
+  const passwordHash = await hashPassword('Admin1234!');
 
   const superAdmin = await prisma.user.upsert({
     where: { email: 'admin@dancehub.com' },
     update: {
       isSuperAdmin: true,
-      ...(existingSuperAdmin?.passwordHash ? {} : { passwordHash }),
+      passwordHash,
     },
     create: {
       email: 'admin@dancehub.com',

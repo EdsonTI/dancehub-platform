@@ -10,6 +10,7 @@ datasource db {
 enum SchoolStatus {
   PENDING
   ACTIVE
+  REJECTED
   SUSPENDED
   INACTIVE
 }
@@ -103,6 +104,9 @@ model School {
   slug             String                @unique
   description      String?
   address          String?
+  city             String?
+  logoUrl          String?
+  primaryColor     String?
   isPublic         Boolean               @default(true)
   status           SchoolStatus          @default(ACTIVE)
   members          SchoolMember[]
@@ -190,6 +194,8 @@ model DanceClass {
   description  String?
   visibility   DanceClassVisibility @default(PUBLIC)
   partnerMode  PartnerMode          @default(SOLO_ONLY)
+  isActive     Boolean              @default(true)
+  level        String?
   school       School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   teacher      TeacherProfile?      @relation(fields: [teacherId], references: [id], onDelete: SetNull)
   danceStyle   DanceStyle?          @relation(fields: [danceStyleId], references: [id], onDelete: SetNull)

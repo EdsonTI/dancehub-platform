@@ -26,7 +26,11 @@ export default async function DashboardPage() {
       <header className="border-b border-[#dedfd5] bg-[#fbfaf6]">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5 sm:px-8">
           <Link className="text-sm font-bold tracking-[0.12em] text-[#183d32]" href="/dashboard">DANCEHUB</Link>
-          <Link className="rounded-md border border-[#cfd4ca] px-3.5 py-2 text-sm font-medium text-[#405148] transition hover:bg-[#f0f1e9]" href="/select-school">Cambiar de escuela</Link>
+          <nav aria-label="Navegación principal" className="flex items-center gap-2">
+            <Link className="rounded-md border border-[#cfd4ca] px-3.5 py-2 text-sm font-medium text-[#405148] transition hover:bg-[#f0f1e9]" href="/explore">Marketplace</Link>
+            {context.user.isSuperAdmin && <Link className="rounded-md bg-[#a94f38] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#913f2d]" href="/superadmin">SuperAdmin</Link>}
+            <Link className="rounded-md border border-[#cfd4ca] px-3.5 py-2 text-sm font-medium text-[#405148] transition hover:bg-[#f0f1e9]" href="/select-school">Cambiar de escuela</Link>
+          </nav>
         </div>
       </header>
 
