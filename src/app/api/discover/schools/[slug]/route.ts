@@ -25,11 +25,11 @@ export async function GET(
           name: true,
           description: true,
           level: true,
-          partnerMode: true,
+          roleMode: true,
           danceStyle: { select: { id: true, name: true, slug: true } },
           schedules: {
-            select: { id: true, weekday: true, startTime: true, endTime: true },
-            orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
+            select: { id: true, dayOfWeek: true, startTime: true, endTime: true },
+            orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
           },
           sessions: {
             where: { startsAt: { gt: new Date() }, status: { not: 'CANCELLED' } },
@@ -47,9 +47,9 @@ export async function GET(
   return Response.json({
     school: {
       ...school,
-      danceClasses: school.danceClasses.map(({ partnerMode, ...danceClass }) => ({
+      danceClasses: school.danceClasses.map(({ roleMode, ...danceClass }) => ({
         ...danceClass,
-        roleMode: partnerMode,
+        partnerMode: roleMode,
       })),
     },
   });

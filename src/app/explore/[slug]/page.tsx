@@ -1,12 +1,25 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { prisma } from '@/lib/db';
 
 const weekdays = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
-export default async function SchoolProfilePage({
+export default function SchoolProfilePage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="p-8 text-center">Cargando escuela...</div>}>
+      <SchoolProfileContent params={params} />
+    </Suspense>
+  );
+}
+
+async function SchoolProfileContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -29,11 +42,11 @@ export default async function SchoolProfilePage({
           name: true,
           description: true,
           level: true,
-          partnerMode: true,
+          roleMode: true,
           danceStyle: { select: { name: true } },
           schedules: {
-            select: { id: true, weekday: true, startTime: true, endTime: true },
-            orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
+            select: { id: true, dayOfWeek: true, startTime: true, endTime: true },
+            orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
           },
           sessions: {
             where: { startsAt: { gt: new Date() }, status: { not: 'CANCELLED' } },
@@ -81,7 +94,7 @@ export default async function SchoolProfilePage({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="text-lg font-semibold">{danceClass.name}</h3>
-                    <p className="mt-1 text-sm text-[#68736b]">Nivel: {danceClass.level ?? 'Por confirmar'} · {danceClass.danceStyle?.name ?? 'Estilo por confirmar'} · Modalidad: {danceClass.partnerMode.replaceAll('_', ' ').toLowerCase()}</p>
+                    <p className="mt-1 text-sm text-[#68736b]">Nivel: {danceClass.level ?? 'Por confirmar'} · {danceClass.danceStyle?.name ?? 'Estilo por confirmar'} · Modalidad: {danceClass.roleMode.replaceAll('_', ' ').toLowerCase()}</p>
                   </div>
                 </div>
                 {danceClass.description && <p className="mt-3 text-sm leading-6 text-[#59655d]">{danceClass.description}</p>}
@@ -91,7 +104,7 @@ export default async function SchoolProfilePage({
                     {danceClass.schedules.length ? (
                       <ul className="mt-2 space-y-1.5 text-sm text-[#405148]">
                         {danceClass.schedules.map((schedule) => (
-                          <li key={schedule.id}>{weekdays[schedule.weekday] ?? 'Día por confirmar'} · {schedule.startTime}–{schedule.endTime}</li>
+                          <li key={schedule.id}>{weekdays[schedule.dayOfWeek] ?? 'Día por confirmar'} · {schedule.startTime}–{schedule.endTime}</li>
                         ))}
                       </ul>
                     ) : <p className="mt-2 text-sm text-[#778078]">Sin horario semanal publicado.</p>}

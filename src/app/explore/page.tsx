@@ -1,13 +1,26 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { io } from 'next/cache';
+import { Suspense } from 'react';
 import { prisma } from '@/lib/db';
 
 function getSingleParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-export default async function ExplorePage({
+export default function ExplorePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ search?: string | string[]; city?: string | string[] }>;
+}) {
+  return (
+    <Suspense fallback={<div className="p-8 text-center">Cargando escuelas...</div>}>
+      <ExploreContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ExploreContent({
   searchParams,
 }: {
   searchParams: Promise<{ search?: string | string[]; city?: string | string[] }>;

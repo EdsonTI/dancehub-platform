@@ -54,6 +54,13 @@ enum PricingMode {
   FLAT_FEE
 }
 
+enum BillingInterval {
+  ONE_TIME
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
 enum SubscriptionStatus {
   ACTIVE
   PAUSED
@@ -132,6 +139,7 @@ model SchoolMember {
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   school    School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   createdAt DateTime   @default(now())
+  teachingSchedules ClassSchedule[]
 
   @@unique([userId, schoolId, role])
   @@index([schoolId, role])
@@ -193,7 +201,8 @@ model DanceClass {
   name         String
   description  String?
   visibility   DanceClassVisibility @default(PUBLIC)
-  partnerMode  PartnerMode          @default(SOLO_ONLY)
+  roleMode     PartnerMode          @default(SOLO_ONLY)
+  maxRoleImbalance Int?
   isActive     Boolean              @default(true)
   level        String?
   school       School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
@@ -209,19 +218,25 @@ model DanceClass {
 }
 
 model ClassSchedule {
-  id           String         @id @default(uuid())
-  schoolId     String
-  danceClassId String
-  roomId       String?
-  weekday      Int
-  startTime    String
-  endTime      String
-  school       School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  danceClass   DanceClass     @relation(fields: [danceClassId], references: [id], onDelete: Cascade)
-  room         Room?          @relation(fields: [roomId], references: [id], onDelete: SetNull)
-  sessions     ClassSession[]
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  id              String         @id @default(uuid())
+  schoolId        String
+  danceClassId    String
+  roomId          String?
+  teacherMemberId String?
+  dayOfWeek       Int
+  startTime       String
+  endTime         String
+  durationHours   Float          @default(1)
+  maxCapacity     Int?
+  maxLeaders      Int?
+  maxFollowers    Int?
+  school          School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  danceClass      DanceClass     @relation(fields: [danceClassId], references: [id], onDelete: Cascade)
+  room            Room?          @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  teacherMember   SchoolMember?  @relation(fields: [teacherMemberId], references: [id], onDelete: SetNull)
+  sessions        ClassSession[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   @@index([schoolId, danceClassId])
 }
@@ -247,17 +262,22 @@ model ClassSession {
 
   @@index([schoolId, startsAt])
   @@index([danceClassId, status])
+  @@unique([scheduleId, startsAt])
 }
 
 model PricingPlan {
   id               String                @id @default(uuid())
   schoolId         String
   name             String
-  mode             PricingMode
+  description      String?
+  billingType      PricingMode
+  billingInterval  BillingInterval       @default(ONE_TIME)
   price            Decimal               @db.Decimal(10, 2)
   includedHours    Int?
   includedSessions Int?
-  durationDays     Int?
+  includedFixedSchedules Int?
+  validityDays     Int?
+  isActive         Boolean               @default(true)
   school           School                @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   subscriptions    StudentSubscription[]
   createdAt        DateTime              @default(now())
@@ -275,6 +295,7 @@ model StudentSubscription {
   status        SubscriptionStatus @default(ACTIVE)
   hoursBalance  Decimal            @default(0) @db.Decimal(10, 2)
   sessionsLeft  Int                @default(0)
+  fixedSchedulesLeft Int           @default(0)
   startsAt      DateTime           @default(now())
   endsAt        DateTime?
   school        School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
